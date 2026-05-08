@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRD — GST Reconciliation Module Revamp</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0F172A;--ink-sec:#475569;--ink-muted:#94A3B8;
+  --primary:#1E3A8A;--primary-light:#EFF6FF;--primary-mid:#BFDBFE;
+  --accent:#0EA5E9;--accent-bg:#F0F9FF;
+  --green:#059669;--green-bg:#ECFDF5;
+  --amber:#D97706;--amber-bg:#FFFBEB;
+  --red:#DC2626;--red-bg:#FEF2F2;
+  --border:#E2E8F0;--border-light:#F1F5F9;
+  --surface:#FFFFFF;--bg:#F8FAFC;
+  --radius:6px;--radius-lg:10px;
+  --font:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',monospace;
+  --sidebar-w:240px;
+}
+html,body{height:100%;font-family:var(--font);font-size:14px;color:var(--ink);background:var(--bg)}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+.shell{display:flex;min-height:100vh}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);background:var(--ink);overflow-y:auto;display:flex;flex-direction:column;z-index:10}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;padding:48px 56px 80px}
+.sb-header{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-doc-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35);margin-bottom:6px}
+.sb-doc-title{font-size:13px;font-weight:600;color:#fff;line-height:1.4}
+.sb-doc-meta{font-size:11px;color:rgba(255,255,255,.4);margin-top:4px}
+.sb-nav{padding:12px 0}
+.sb-section-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:8px 20px 4px}
+.sb-link{display:block;padding:6px 20px;font-size:12.5px;color:rgba(255,255,255,.55);cursor:pointer;border-left:2px solid transparent;transition:all .15s;line-height:1.4}
+.sb-link:hover{color:rgba(255,255,255,.9);background:rgba(255,255,255,.04)}
+.sb-link.active{color:#fff;border-left-color:#38BDF8;background:rgba(56,189,248,.08)}
+.sb-link.sub{padding-left:32px;font-size:12px}
+.doc-header{margin-bottom:40px;padding-bottom:28px;border-bottom:2px solid var(--border)}
+.doc-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.doc-title{font-size:30px;font-weight:700;color:var(--ink);line-height:1.2;margin-bottom:12px;letter-spacing:-.4px}
+.doc-meta-row{display:flex;gap:24px;flex-wrap:wrap}
+.doc-meta-item{display:flex;flex-direction:column;gap:2px}
+.doc-meta-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted)}
+.doc-meta-val{font-size:13px;color:var(--ink-sec);font-weight:500}
+.section{margin-bottom:52px}
+.section-title{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:20px;letter-spacing:-.2px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.section-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:var(--primary);color:#fff;border-radius:6px;font-size:12px;font-weight:700;flex-shrink:0}
+.sub-section{margin-bottom:28px}
+.sub-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border-light)}
+p{color:var(--ink-sec);line-height:1.7;margin-bottom:12px}
+p:last-child{margin-bottom:0}
+.callout{border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:16px;border:1px solid;display:flex;gap:12px}
+.callout-icon{font-size:16px;flex-shrink:0;line-height:1.5}
+.callout-body{flex:1}
+.callout-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.callout p{font-size:13px;margin-bottom:0}
+.callout.info{background:var(--accent-bg);border-color:#BAE6FD;}.callout.info .callout-title{color:var(--accent)}
+.callout.warn{background:var(--amber-bg);border-color:#FDE68A;}.callout.warn .callout-title{color:var(--amber)}
+.callout.dep{background:#FDF4FF;border-color:#E9D5FF;}.callout.dep .callout-title{color:#7C3AED}
+.callout.success{background:var(--green-bg);border-color:#A7F3D0;}.callout.success .callout-title{color:var(--green)}
+table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px}
+thead th{background:var(--primary);color:#fff;padding:9px 12px;text-align:left;font-weight:600;font-size:12px;letter-spacing:.02em}
+thead th:first-child{border-radius:6px 0 0 0}thead th:last-child{border-radius:0 6px 0 0}
+tbody tr{border-bottom:1px solid var(--border-light)}
+tbody tr:hover{background:var(--primary-light)}
+tbody td{padding:9px 12px;color:var(--ink-sec);vertical-align:top;line-height:1.5}
+tbody td:first-child{color:var(--ink);font-weight:500}
+td.center{text-align:center}
+td.check{text-align:center;color:var(--green);font-weight:700;font-size:15px}
+td.dash{text-align:center;color:var(--ink-muted)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.02em}
+.badge.new{background:#DCFCE7;color:#15803D}
+.badge.changed{background:#FEF9C3;color:#A16207}
+.badge.removed{background:var(--red-bg);color:var(--red)}
+.badge.note{background:var(--primary-light);color:var(--primary)}
+.badge.merged{background:#F3E8FF;color:#7C3AED}
+.bucket-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:24px}
+.bucket-pill{border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px;background:var(--surface)}
+.bp-label{font-size:10px;color:var(--ink-muted);margin-bottom:3px;font-weight:500}
+.bp-name{font-size:13px;font-weight:600;color:var(--ink)}
+.bp-tag{margin-top:6px}
+.col-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:12px;overflow:hidden}
+.col-block-head{background:var(--border-light);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.col-block-title{font-size:13px;font-weight:600;color:var(--ink)}
+.col-block-meta{font-size:11px;color:var(--ink-muted);flex-shrink:0}
+.col-block-body{padding:12px 16px}
+.col-tags{display:flex;flex-wrap:wrap;gap:6px}
+.col-tag{font-size:11.5px;padding:3px 9px;border-radius:4px;background:var(--border-light);color:var(--ink-sec);border:1px solid var(--border)}
+.col-tag.global{background:var(--primary-light);color:var(--primary);border-color:var(--primary-mid)}
+.col-tag.idf{background:#FDF4FF;color:#7C3AED;border-color:#E9D5FF}
+.col-tag.newc{background:var(--green-bg);color:var(--green);border-color:#A7F3D0;font-weight:600}
+.ac-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+.ac-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:8px}
+.ac-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.ac-list li{font-size:12.5px;color:var(--ink-sec);display:flex;gap:8px;line-height:1.5}
+.ac-list li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0;margin-top:1px}
+.flow-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.flow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fb{background:var(--primary-light);border:1px solid var(--primary-mid);color:var(--primary);font-size:12px;font-weight:600;padding:4px 10px;border-radius:4px}
+.fa{background:var(--green-bg);border:1px solid #A7F3D0;color:var(--green);font-size:12px;font-weight:600;padding:4px 10px;border-radius:4px}
+.fr{background:var(--amber-bg);border:1px solid #FDE68A;color:var(--amber);font-size:12px;font-weight:600;padding:4px 10px;border-radius:4px}
+.farr{color:var(--ink-muted);font-size:14px}
+.fnote{font-size:11px;color:var(--ink-muted)}
+@media print{.sidebar{display:none}.main{margin-left:0;padding:32px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="sidebar">
+  <div class="sb-header">
+    <div class="sb-doc-label">PRD · AUT Platform</div>
+    <div class="sb-doc-title">GST Reconciliation Module Revamp</div>
+    <div class="sb-doc-meta">v2.0 · May 2026</div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section-label">Overview</div>
+    <div class="sb-link" onclick="go('overview')">1. Overview &amp; Background</div>
+    <div class="sb-link" onclick="go('goals')">2. Goals &amp; Non-Goals</div>
+    <div class="sb-link" onclick="go('changes')">3. What Changed at a Glance</div>
+    <div class="sb-section-label">Buckets</div>
+    <div class="sb-link" onclick="go('buckets')">4. Bucket Consolidation (14→7)</div>
+    <div class="sb-link sub" onclick="go('bucket-defs')">Bucket Definitions</div>
+    <div class="sb-link sub" onclick="go('lifecycle')">Record Lifecycle</div>
+    <div class="sb-section-label">Document View</div>
+    <div class="sb-link" onclick="go('columns')">5. Column Mapping per Bucket</div>
+    <div class="sb-link sub" onclick="go('global-cols')">Global Columns</div>
+    <div class="sb-link sub" onclick="go('bucket-cols')">Per-Bucket Columns</div>
+    <div class="sb-link" onclick="go('tableview')">6. Table View Format</div>
+    <div class="sb-link" onclick="go('recostatus')">7. Reco Status Filter</div>
+    <div class="sb-link" onclick="go('actions')">8. Action CTA</div>
+    <div class="sb-link sub" onclick="go('action-matrix')">Action Matrix</div>
+    <div class="sb-link" onclick="go('tablesettings')">9. Table Settings Drawer</div>
+    <div class="sb-link" onclick="go('history')">10. History Drawer</div>
+    <div class="sb-section-label">Other Views</div>
+    <div class="sb-link" onclick="go('summary')">11. Summary View Redesign</div>
+    <div class="sb-link" onclick="go('ledger')">12. Ledger View (No Change)</div>
+    <div class="sb-section-label">Reference</div>
+    <div class="sb-link" onclick="go('newcols')">13. New Columns Summary</div>
+    <div class="sb-link" onclick="go('deprecated')">14. Deprecated Behaviours</div>
+    <div class="sb-link" onclick="go('openqs')">15. Open Questions</div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="doc-header">
+    <div class="doc-label">PRD · Masters India AUT Platform</div>
+    <div class="doc-title">GST Reconciliation Module Revamp</div>
+    <div class="doc-meta-row">
+      <div class="doc-meta-item"><div class="doc-meta-label">Module</div><div class="doc-meta-val">Reconciliation (2B vs PR)</div></div>
+      <div class="doc-meta-item"><div class="doc-meta-label">Author</div><div class="doc-meta-val">Sid (PO, AUT)</div></div>
+      <div class="doc-meta-item"><div class="doc-meta-label">Version</div><div class="doc-meta-val">v2.0 — Updated</div></div>
+      <div class="doc-meta-item"><div class="doc-meta-label">Status</div><div class="doc-meta-val">Draft — For Review</div></div>
+      <div class="doc-meta-item"><div class="doc-meta-label">Date</div><div class="doc-meta-val">May 2026</div></div>
+      <div class="doc-meta-item"><div class="doc-meta-label">Reviewers</div><div class="doc-meta-val">Yogendra, Anshit Sir, Vikash Sir,Anuj sir </div></div>
+    </div>
+  </div>
+
+  <!-- 1 -->
+  <div class="section" id="overview">
+    <div class="section-title"><span class="section-num">1</span>Overview &amp; Background</div>
+    <p>The current GST Reconciliation module exposes 14 buckets, creating cognitive overload and inconsistent action paths. Related buckets — Mismatch, Invoice No. &amp; Date Mismatch, and Probable Match — were separate despite representing the same class of discrepancy. The Accepted bucket held user-accepted records separately from auto-matched. Non-Reconcile was its own bucket. Actions were shown in a panel below the table rather than inline. Column management was undiscoverable.</p>
+    <p>This revamp consolidates to 7 buckets, introduces an inline context-sensitive Action CTA (row-level and bulk), adds a global Reco Status filter replacing the old Non-Reconcile concept, adds new columns (ITC Status, Invoice Type, Match Status, History, Match Type), redesigns Summary View as a unified comparative table, and standardises column management via a Table Settings drawer. The Ledger View remains unchanged.</p>
+    <div class="callout info">
+      <div class="callout-icon">ℹ️</div>
+      <div class="callout-body">
+        <div class="callout-title">Prototype Reference</div>
+        <p>Written against <strong>gst-reco-v10.html</strong> (Revamp v5). Read alongside prototype for visual context.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="section" id="goals">
+    <div class="section-title"><span class="section-num">2</span>Goals &amp; Non-Goals</div>
+    <div class="sub-section">
+      <div class="sub-title">Goals</div>
+      <ul class="ac-list">
+        <li>Reduce bucket count from 14 → 7 by merging logically related classifications</li>
+        <li>Introduce inline context-sensitive Action CTA — row-level and bulk via checkbox</li>
+        <li>Add Reset Action — new action to revert invoice to original source bucket</li>
+        <li>Replace old Non-Reconcile bucket with global Reco Status filter (Reconciled / Unreconciled)</li>
+        <li>Replace dual PR/2B panel table with unified combined table (all buckets except Purchase and GSTR)</li>
+        <li>Replace undiscoverable column management with Table Settings drawer</li>
+        <li>Add History drawer per invoice — full activity log side panel</li>
+        <li>Add new global columns: Invoice Type (multiselect), ITC Status (multiselect), Match Status, History</li>
+        <li>Add Match Type column in Matched bucket (Auto Matched vs User Accepted)</div>
+        <li>Move Invoice Type from above-table filter to inline multiselect column</li>
+        <li>Redesign Summary View — single comparative table (rows = buckets, columns = PR/2B counts, values, diff, %)</li>
+      </ul>
+    </div>
+    <div class="sub-section">
+      <div class="sub-title">Non-Goals</div>
+      <ul class="ac-list" style="--green:#DC2626">
+        <li>Changes to Ledger View</li>
+        <li>Changes to Configure Recon drawer (GSTIN, FY, period, auto-accept rules, buffer settings)</li>
+        <li>Downstream changes to IMS or GSTR-3B autofill triggered by reco actions</li>
+        <li>Changes to Download tab reports</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="section" id="changes">
+    <div class="section-title"><span class="section-num">3</span>What Changed at a Glance</div>
+    <table>
+      <thead><tr><th>Area</th><th>Before</th><th>After</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr><td>Bucket count</td><td>14 buckets</td><td>7 buckets</td><td><span class="badge changed">Changed</span></td></tr>
+        <tr><td>Mismatch classification</td><td>Mismatch + Invoice No. &amp; Date Mismatch + Probable Match as 3 separate buckets</td><td>Single Mismatch bucket; sub-type via Mismatch Status column</td><td><span class="badge merged">Merged</span></td></tr>
+        <tr><td>Accepted records</td><td>Separate Accepted bucket</td><td>Merged into Matched; Match Type column = User Accepted</td><td><span class="badge merged">Merged</span></td></tr>
+        <tr><td>Non-Reconcile bucket</td><td>Separate bucket for amendment originals</td><td>Renamed Unreconciled; now the global Reco Status filter</td><td><span class="badge changed">→ Filter</span></td></tr>
+        <tr><td>Rejected / Reversed / Combined / Linked</td><td>Existed as separate states; not all surfaced as navigable buckets</td><td>Consolidated into single Records bucket</td><td><span class="badge merged">Merged</span></td></tr>
+        <tr><td>Action CTA</td><td>Below-table panel; separate flow</td><td>Inline per row + bulk via checkbox; context-sensitive</td><td><span class="badge changed">Changed</span></td></tr>
+        <tr><td>Action values</td><td>Accept, Reject, Pending</td><td>Accept ITC, Reject ITC, Keep Pending, Force Match, Delink, Reset Action</td><td><span class="badge new">Expanded</span></td></tr>
+        <tr><td>Reset Action</td><td>Not available</td><td>Reverts invoice to original source bucket</td><td><span class="badge new">New</span></td></tr>
+        <tr><td>Document View table</td><td>Dual-panel (PR rows + 2B rows separately)</td><td>Unified combined table for all buckets except Purchase and GSTR</td><td><span class="badge changed">Changed</span></td></tr>
+        <tr><td>Column management</td><td>Old undiscoverable picker</td><td>Table Settings drawer — show/hide, drag-reorder, freeze (max 4)</td><td><span class="badge changed">Replaced</span></td></tr>
+        <tr><td>Invoice Type</td><td>Filter above the table</td><td>Multiselect column in table — all buckets</td><td><span class="badge changed">Moved</span></td></tr>
+        <tr><td>ITC Status</td><td>Not available</td><td>New multiselect column — all buckets</td><td><span class="badge new">New</span></td></tr>
+        <tr><td>Match Status</td><td>Not available as column</td><td>New column — Reconciled / Unreconciled — all buckets</td><td><span class="badge new">New</span></td></tr>
+        <tr><td>History</td><td>Not available</td><td>New column — opens activity log side drawer — all buckets</td><td><span class="badge new">New</span></td></tr>
+        <tr><td>Match Type</td><td>Not available</td><td>New column in Matched bucket — Auto Matched / User Accepted</td><td><span class="badge new">New</span></td></tr>
+        <tr><td>Summary View</td><td>Two separate PR/2B panels</td><td>Single comparative table: rows = buckets, columns = PR/2B counts, values, diff, %</td><td><span class="badge changed">Redesign</span></td></tr>
+        <tr><td>Ledger View</td><td>Existing design</td><td>No change</td><td><span class="badge note">Unchanged</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4 -->
+  <div class="section" id="buckets">
+    <div class="section-title"><span class="section-num">4</span>Bucket Consolidation (14 → 7)</div>
+    <div class="bucket-grid">
+      <div class="bucket-pill"><div class="bp-label">Bucket 1</div><div class="bp-name">Purchase</div><div class="bp-tag"><span class="badge note">PR only</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 2</div><div class="bp-name">GSTR</div><div class="bp-tag"><span class="badge note">2B only</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 3</div><div class="bp-name">Matched</div><div class="bp-tag"><span class="badge merged">+Accepted</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 4</div><div class="bp-name">Mismatch</div><div class="bp-tag"><span class="badge merged">3 merged</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 5</div><div class="bp-name">Not in Purchase</div><div class="bp-tag"><span class="badge note">2B not in PR</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 6</div><div class="bp-name">Not in 2B</div><div class="bp-tag"><span class="badge note">PR not in 2B</span></div></div>
+      <div class="bucket-pill"><div class="bp-label">Bucket 7</div><div class="bp-name">Records</div><div class="bp-tag"><span class="badge merged">4 merged</span></div></div>
+    </div>
+
+    <div id="bucket-defs" class="sub-section">
+      <div class="sub-title">Bucket Definitions</div>
+      <table>
+        <thead><tr><th>#</th><th>New Bucket</th><th>Definition</th><th>Merged From (Old)</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Purchase</td><td>All invoices present in the Purchase Register for the selected GSTIN and period. Base dataset for PR side.</td><td>Purchase (unchanged)</td></tr>
+          <tr><td>2</td><td>GSTR</td><td>All invoices present in GSTR-2B for the selected GSTIN and period. Base dataset for 2B side.</td><td>GSTR-2A/2B (unchanged)</td></tr>
+          <tr><td>3</td><td>Matched</td><td>Invoices where PR and 2B are reconciled. Two sub-types: (a) Auto Matched — system matched on all parameters, (b) User Accepted — user took Accept ITC from any bucket. Match Type column identifies which.</td><td>Matched + Accepted</td></tr>
+          <tr><td>4</td><td>Mismatch</td><td>Invoices found in both PR and 2B but with one or more parameter differences. Covers all mismatch sub-types including Probable Match (GSTIN differs, PAN same). Mismatch Status column identifies exact sub-type per record.</td><td>Mismatch + Invoice No. &amp; Date Mismatch + Probable Match</td></tr>
+          <tr><td>5</td><td>Not in Purchase</td><td>Invoices present in GSTR-2B but absent from Purchase Register. Supplier has filed; buyer has no PR record.</td><td>Not Present in Purchase (unchanged)</td></tr>
+          <tr><td>6</td><td>Not in 2B</td><td>Invoices present in Purchase Register but absent from GSTR-2B. Supplier may not have filed or data is delayed. Non-Reconcile records are no longer a separate bucket — they surface via the Unreconciled filter state.</td><td>Not Present in GSTR-2B (Non-Reconcile removed → global filter)</td></tr>
+          <tr><td>7</td><td>Records</td><td>Post-action and lifecycle records. Sub-types: Rejected (user took Reject ITC), Reversed (amendment-related), Combined (force matched one-to-many/many-to-one), Linked (manually force matched 1-to-1).</td><td>Rejected + Reversed + Combined + Linked Invoice</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="lifecycle" class="sub-section">
+      <div class="sub-title">Record Lifecycle — Where Actions Send Records</div>
+      <div class="flow-wrap">
+        <div class="flow-row"><div class="fb">Any bucket</div><div class="farr">→</div><div class="fa">Accept ITC</div><div class="farr">→</div><div class="fb">Matched</div><span class="fnote">(Match Type = User Accepted)</span></div>
+        <div class="flow-row"><div class="fb">Any bucket</div><div class="farr">→</div><div class="fa">Reject ITC</div><div class="farr">→</div><div class="fb">Records</div><span class="fnote">(sub-type = Rejected)</span></div>
+        <div class="flow-row"><div class="fb">Any bucket</div><div class="farr">→</div><div class="fa">Keep Pending</div><div class="farr">→</div><div class="fr">Stays in current bucket</div><span class="fnote">(Match Status = Unreconciled)</span></div>
+        <div class="flow-row"><div class="fb">Matched / Records</div><div class="farr">→</div><div class="fa">Reset Action</div><div class="farr">→</div><div class="fr">Returns to original source bucket</div><span class="fnote">(Match Status = Unreconciled)</span></div>
+        <div class="flow-row"><div class="fb">Mismatch / Not in Purchase / Not in 2B</div><div class="farr">→</div><div class="fa">Force Match</div><div class="farr">→</div><div class="fb">Records</div><span class="fnote">(sub-type = Combined / Linked)</span></div>
+      </div>
+      <p>History drawer preserves full audit trail of every state transition per invoice.</p>
+    </div>
+
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Bucket Strip</div>
+      <ul class="ac-list">
+        <li>Strip renders exactly 7 bucket pills in defined order.</li>
+        <li>Each pill shows bucket name and invoice count; clicking filters Document View to that bucket.</li>
+        <li>Active bucket pill has a distinct visual active state.</li>
+        <li>Bucket counts update when Reco Status filter is toggled.</li>
+        <li>After Accept ITC, record disappears from source bucket and appears in Matched.</li>
+        <li>After Reject ITC, record disappears from source bucket and appears in Records.</li>
+        <li>After Reset Action, record reappears in its original source bucket.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="section" id="columns">
+    <div class="section-title"><span class="section-num">5</span>Column Mapping per Bucket</div>
+
+    <div id="global-cols" class="sub-section">
+      <div class="sub-title">Invoice Identifiers — Always Present, All Buckets</div>
+      <p>These columns are fixed across all 7 buckets and cannot be hidden via Table Settings.</p>
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">Invoice Identifiers</div><div class="col-block-meta">All buckets · not configurable</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag idf">Invoice No.</span>
+          <span class="col-tag idf">Invoice Date</span>
+          <span class="col-tag idf">Supplier GSTIN</span>
+          <span class="col-tag idf">Supplier Name</span>
+          <span class="col-tag idf newc">Invoice Type ★ NEW</span>
+        </div></div>
+      </div>
+
+      <div class="sub-title" style="margin-top:20px">Global Columns — All Buckets, Configurable</div>
+      <p>These columns appear in every bucket and can be shown/hidden via Table Settings. All four are new in this revamp.</p>
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">Global Columns</div><div class="col-block-meta">All buckets · configurable</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag global newc">Invoice Type (multiselect) ★</span>
+          <span class="col-tag global newc">ITC Status (multiselect) ★</span>
+          <span class="col-tag global newc">Match Status ★</span>
+          <span class="col-tag global newc">History ★</span>
+        </div></div>
+      </div>
+      <div class="callout success">
+        <div class="callout-icon">✦</div>
+        <div class="callout-body">
+          <div class="callout-title">ITC Status — multiselect values</div>
+          <p>Claimed · No Action · Reversed · 180 Days Reversal · Partially Reversed · ITC Pending · Re-claimed</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="bucket-cols" class="sub-section">
+      <div class="sub-title">Per-Bucket Specific Columns</div>
+      <p>Listed below are columns specific to each bucket, in addition to Invoice Identifiers and Global Columns above. For merged buckets the column set is the union of all source bucket columns.</p>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">1 · Purchase</div><div class="col-block-meta">PR only · old format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">Total Inv Val</span><span class="col-tag">Taxable Val</span><span class="col-tag">POS</span><span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">ERP Document Number</span><span class="col-tag">ERP Document Date</span><span class="col-tag">Remarks</span>
+        </div></div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">2 · GSTR</div><div class="col-block-meta">2B only · old format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">Total Inv Val</span><span class="col-tag">Taxable Val</span><span class="col-tag">POS</span><span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">CFS-3B</span><span class="col-tag">Trade Name</span><span class="col-tag">Filling Preference</span><span class="col-tag">Remarks</span>
+        </div></div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">3 · Matched</div><div class="col-block-meta">Union of old Matched + old Accepted · combined format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">ERP Document Number</span><span class="col-tag">ERP Document Date</span><span class="col-tag">Trade Name</span><span class="col-tag">CFS-3B</span><span class="col-tag">Filling Preference</span><span class="col-tag">ITC Eligibility</span><span class="col-tag">Reverse Charge</span><span class="col-tag">Accept Source</span><span class="col-tag">Accepted From</span><span class="col-tag newc">Match Type ★</span><span class="col-tag">Remarks</span>
+        </div></div>
+      </div>
+      <div class="callout info" style="margin-bottom:12px">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body">
+          <div class="callout-title">Match Type values</div>
+          <p><strong>Auto Matched</strong> — system matched all parameters · <strong>User Accepted</strong> — user took Accept ITC action from a source bucket</p>
+        </div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">4 · Mismatch</div><div class="col-block-meta">Union of old Mismatch + Invoice No. &amp; Date Mismatch + Probable Match · combined format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">ERP Document Number</span><span class="col-tag">ERP Document Date</span><span class="col-tag">Trade Name</span><span class="col-tag">CFS-3B</span><span class="col-tag">Filling Preference</span><span class="col-tag">ITC Eligibility</span><span class="col-tag">Reverse Charge</span><span class="col-tag">Transaction Number</span><span class="col-tag">Location</span><span class="col-tag">GSTR-2 Return Period</span><span class="col-tag">GSTR-1 Filing Date</span><span class="col-tag">Mismatch Status</span><span class="col-tag">Remarks</span><span class="col-tag">Actions</span>
+        </div></div>
+      </div>
+      <div class="callout info" style="margin-bottom:12px">
+        <div class="callout-icon">ℹ️</div>
+        <div class="callout-body">
+          <div class="callout-title">Mismatch Status values</div>
+          <p>Value Mismatch · Tax Mismatch · Date Mismatch · POS Mismatch · Invoice No. &amp; Date Mismatch · Probable Match · CDN Mismatch · Note Type Mismatch · CFS Mismatch</p>
+        </div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">5 · Not in Purchase</div><div class="col-block-meta">2B only · combined format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">Total Inv Val</span><span class="col-tag">Taxable Val</span><span class="col-tag">POS</span><span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">CFS-3B</span><span class="col-tag">Trade Name</span><span class="col-tag">Filling Preference</span><span class="col-tag">Delinked From</span><span class="col-tag">Remarks</span><span class="col-tag">Actions</span>
+        </div></div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">6 · Not in 2B</div><div class="col-block-meta">PR only · combined format · Non-Reconcile removed (now global filter)</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">Total Inv Val</span><span class="col-tag">Taxable Val</span><span class="col-tag">POS</span><span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">ERP Document Number</span><span class="col-tag">ERP Document Date</span><span class="col-tag">Delinked From</span><span class="col-tag">Remarks</span><span class="col-tag">Actions</span>
+        </div></div>
+      </div>
+
+      <div class="col-block">
+        <div class="col-block-head"><div class="col-block-title">7 · Records</div><div class="col-block-meta">Union of old Rejected + Reversed + Combined + Linked Invoice · combined format</div></div>
+        <div class="col-block-body"><div class="col-tags">
+          <span class="col-tag">Note Type</span><span class="col-tag">Total Inv Val</span><span class="col-tag">Taxable Val</span><span class="col-tag">POS</span><span class="col-tag">IGST</span><span class="col-tag">SGST</span><span class="col-tag">CGST</span><span class="col-tag">Cess</span><span class="col-tag">ERP Document Number</span><span class="col-tag">ERP Document Date</span><span class="col-tag">Trade Name</span><span class="col-tag">CFS-3B</span><span class="col-tag">Filling Preference</span><span class="col-tag">ITC Eligibility</span><span class="col-tag">Reverse Charge</span><span class="col-tag">Rejected From</span><span class="col-tag">Combined Hash</span><span class="col-tag">Remarks</span><span class="col-tag">Actions</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Columns</div>
+      <ul class="ac-list">
+        <li>Invoice Identifiers and Global Columns appear in all 7 buckets without exception.</li>
+        <li>Switching between buckets updates specific column set to that bucket's definition.</li>
+        <li>Mismatch Status column present only in Mismatch bucket; correctly identifies sub-type per record.</li>
+        <li>Match Type column present only in Matched bucket.</li>
+        <li>ITC Status multiselect filter works correctly across all defined values.</li>
+        <li>Invoice Type column replaces old above-table filter; multiselect works inline from column header.</li>
+        <li>Invoice Identifiers, History, and Actions columns cannot be hidden via Table Settings.</li>
+        <li>Actions column is always the last visible column and cannot be reordered.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="section" id="tableview">
+    <div class="section-title"><span class="section-num">6</span>Table View Format</div>
+    <p>Old Document View used a dual-panel layout showing PR records and 2B records as separate row sets. In the revamp, all buckets except Purchase and GSTR switch to a unified combined format — one row per invoice (or invoice pair).</p>
+    <table>
+      <thead><tr><th>Bucket</th><th>Format</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr><td>Purchase</td><td>Old format — PR rows only</td><td>Single-source bucket; no 2B counterpart</td></tr>
+        <tr><td>GSTR</td><td>Old format — 2B rows only</td><td>Single-source bucket; no PR counterpart</td></tr>
+        <tr><td>Matched</td><td>New combined format</td><td>Both PR and 2B data present; single row per invoice pair</td></tr>
+        <tr><td>Mismatch</td><td>New combined format — differing fields shown as PR value + 2B value side by side per row</td><td>Direct comparison of mismatching parameters in one row</td></tr>
+        <tr><td>Not in Purchase</td><td>New combined format</td><td>2B-origin record; consistent with new format</td></tr>
+        <tr><td>Not in 2B</td><td>New combined format</td><td>PR-origin record; consistent with new format</td></tr>
+        <tr><td>Records</td><td>New combined format</td><td>Post-action records showing full invoice context</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div class="callout-body">
+        <div class="callout-title">Mismatch bucket — dual-field columns</div>
+        <p>Fields that differ between PR and 2B are shown as two side-by-side sub-columns (e.g., Taxable Val PR · Taxable Val 2B). Fields that are identical use a single column. Exact list of which fields get dual-column treatment to be confirmed with Yogendra based on matching logic.</p>
+      </div>
+    </div>
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Table View</div>
+      <ul class="ac-list">
+        <li>Purchase and GSTR buckets render in old single-source row format.</li>
+        <li>All other 5 buckets render in new combined single-row-per-invoice format.</li>
+        <li>Mismatch bucket shows paired (PR)+(2B) sub-columns for differing fields only.</li>
+        <li>Table is horizontally scrollable; frozen columns stay fixed during scroll.</li>
+        <li>Empty state shown when bucket has 0 records matching active Reco Status filter.</li>
+        <li>Pagination present; default page size 20 rows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="section" id="recostatus">
+    <div class="section-title"><span class="section-num">7</span>Reco Status Filter</div>
+    <p>Replaces the old Non-Reconcile bucket. A global filter in the Document View toolbar. Default state on opening any bucket is Unreconciled. Also surfaces as the Match Status column in the table.</p>
+    <table>
+      <thead><tr><th>State</th><th>Default?</th><th>Shows</th></tr></thead>
+      <tbody>
+        <tr><td>Unreconciled</td><td>✓ Yes</td><td>Records with no action taken, or Keep Pending selected. Includes amendment originals (previously Non-Reconcile).</td></tr>
+        <tr><td>Reconciled</td><td>No</td><td>Records where Accept ITC or Reject ITC has been taken.</td></tr>
+        <tr><td>All</td><td>No</td><td>All records regardless of status.</td></tr>
+      </tbody>
+    </table>
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Reco Status</div>
+      <ul class="ac-list">
+        <li>Default state on opening any bucket is Unreconciled filter active.</li>
+        <li>Bucket strip invoice counts reflect the active filter state.</li>
+        <li>Match Status column updates immediately after action without full page reload.</li>
+        <li>Toggling filter retains the active bucket selection.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="section" id="actions">
+    <div class="section-title"><span class="section-num">8</span>Action CTA</div>
+    <p>The inline Action CTA is new in this revamp. Previously, actions were available via a panel below the table in a separate flow. Now actions are inline per row and as bulk operations via checkbox.</p>
+    <table>
+      <thead><tr><th></th><th>Old</th><th>New</th></tr></thead>
+      <tbody>
+        <tr><td>Location</td><td>Below-table panel</td><td>Inline per row + bulk via checkbox</td></tr>
+        <tr><td>Trigger</td><td>Separate flow</td><td>Context-sensitive CTA button per row</td></tr>
+        <tr><td>Bulk</td><td>Bulk job via template upload</td><td>Checkbox multi-select + bulk action bar</td></tr>
+      </tbody>
+    </table>
+
+    <div class="sub-section">
+      <div class="sub-title">Action Values</div>
+      <table>
+        <thead><tr><th>Action</th><th>Status</th><th>Behaviour</th></tr></thead>
+        <tbody>
+          <tr><td>Accept ITC</td><td><span class="badge note">Existing</span></td><td>Marks invoice accepted. Record moves to Matched bucket. Persists in DB.</td></tr>
+          <tr><td>Reject ITC</td><td><span class="badge note">Existing</span></td><td>Marks invoice rejected. Record moves to Records bucket (sub-type = Rejected). Persists in DB.</td></tr>
+          <tr><td>Keep Pending</td><td><span class="badge note">Existing</span></td><td>Defers decision. Record stays in current bucket. Match Status = Unreconciled.</td></tr>
+          <tr><td>Force Match</td><td><span class="badge changed">Inline new</span></td><td>Opens Force Match side drawer with existing flow unchanged. Record moves to Records (Combined / Linked).</td></tr>
+          <tr><td>Delink</td><td><span class="badge changed">Inline new</span></td><td>Removes a force match link where applicable.</td></tr>
+          <tr><td>Reset Action</td><td><span class="badge new">New</span></td><td>Reverts invoice to its original source bucket with Unreconciled status. Available in Matched and Records only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="action-matrix" class="sub-section">
+      <div class="sub-title">Action Availability per Bucket</div>
+      <table>
+        <thead><tr><th>Action</th><th>Purchase</th><th>GSTR</th><th>Matched</th><th>Mismatch</th><th>Not in Purchase</th><th>Not in 2B</th><th>Records</th></tr></thead>
+        <tbody>
+          <tr><td>Accept ITC</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td></tr>
+          <tr><td>Reject ITC</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td></tr>
+          <tr><td>Keep Pending</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td></tr>
+          <tr><td>Force Match</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td></tr>
+          <tr><td>Delink</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Reset Action</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Action CTA</div>
+      <ul class="ac-list">
+        <li>Action button visible inline at row level for all applicable buckets.</li>
+        <li>Matched bucket shows no action button (or disabled state).</li>
+        <li>Records bucket shows only Reset Action and Delink where applicable.</li>
+        <li>Multi-row checkbox selection reveals bulk action bar with same bucket-specific options.</li>
+        <li>Accept ITC moves record to Matched; source bucket count decrements immediately.</li>
+        <li>Reject ITC moves record to Records; source bucket count decrements immediately.</li>
+        <li>Reset Action returns record to original source bucket; Matched / Records count decrements.</li>
+        <li>Force Match opens side drawer with existing Force Match flow — no changes to the flow itself.</li>
+        <li>All actions persist to DB; UI reflects without full page reload.</li>
+        <li>Bulk action on 50+ rows shows progress indicator if async.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="section" id="tablesettings">
+    <div class="section-title"><span class="section-num">9</span>Table Settings Drawer</div>
+    <p>Replaces the old column management method entirely. Accessed via Table Settings button in the Document View toolbar.</p>
+    <table>
+      <thead><tr><th>Capability</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>Show / Hide columns</td><td>Checkbox per column. Select All / Clear All shortcuts.</td></tr>
+        <tr><td>Reorder columns</td><td>Drag handle (⠿) to change column order.</td></tr>
+        <tr><td>Freeze columns</td><td>Pin toggle per column; max 4 frozen. UI enforces limit with constraint message.</td></tr>
+        <tr><td>Column info</td><td>ⓘ button reveals tip panel explaining PR/2B abbreviations and freeze behaviour.</td></tr>
+        <tr><td>Reset to default</td><td>Restores system default visibility, order, and freeze.</td></tr>
+        <tr><td>Apply</td><td>Changes take effect only on explicit Apply. Close/cancel discards unsaved changes.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout dep">
+      <div class="callout-icon">🚫</div>
+      <div class="callout-body">
+        <div class="callout-title">Deprecated: Old column management</div>
+        <p>Previous column picker / management method is fully removed. Table Settings drawer is the sole entry point for column configuration.</p>
+      </div>
+    </div>
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Table Settings</div>
+      <ul class="ac-list">
+        <li>All configurable columns listed with checkboxes; default visible columns pre-checked.</li>
+        <li>Invoice Identifiers, History, and Actions column are not listed — always present.</li>
+        <li>Drag-to-reorder updates column order in table after Apply.</li>
+        <li>Freeze toggle disabled after 4 columns pinned; constraint message shown.</li>
+        <li>Reset to default restores factory column set.</li>
+        <li>Cross-session and cross-GSTIN persistence to be confirmed with engineering (see Open Questions).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="section" id="history">
+    <div class="section-title"><span class="section-num">10</span>History Drawer</div>
+    <p>A History column appears in all buckets. Clicking the history icon for any invoice opens a side drawer showing the full activity log for that invoice — what actions were taken, when, by whom, and which bucket it moved to/from.</p>
+    <table>
+      <thead><tr><th>Field in Drawer</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>Action taken</td><td>Accept ITC / Reject ITC / Force Match / Reset Action / etc.</td></tr>
+        <tr><td>From bucket</td><td>Bucket the record was in before the action</td></tr>
+        <tr><td>To bucket</td><td>Bucket the record moved to after the action</td></tr>
+        <tr><td>Timestamp</td><td>Date and time of the action</td></tr>
+        <tr><td>Performed by</td><td>User who took the action</td></tr>
+      </tbody>
+    </table>
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — History</div>
+      <ul class="ac-list">
+        <li>History icon visible in all 7 buckets for every row.</li>
+        <li>Clicking opens a side drawer; does not navigate away from current view.</li>
+        <li>Drawer shows chronological activity log with all state transitions.</li>
+        <li>Newly taken actions appear in History on next drawer open.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 11 -->
+  <div class="section" id="summary">
+    <div class="section-title"><span class="section-num">11</span>Summary View Redesign</div>
+    <p>Complete redesign. Old layout showed two independent panels — PR side and 2B side — broken by bucket. New layout is a single comparative table where rows are buckets and columns show PR and 2B data together for direct comparison.</p>
+    <table>
+      <thead><tr><th>Column</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>Bucket</td><td>Row label — one row per bucket + Total row at bottom</td></tr>
+        <tr><td>PR Count</td><td>Number of invoices in PR for this bucket</td></tr>
+        <tr><td>2B Count</td><td>Number of invoices in 2B for this bucket</td></tr>
+        <tr><td>PR Value</td><td>Total value from PR records (field to confirm — see Open Questions)</td></tr>
+        <tr><td>2B Value</td><td>Total value from 2B records</td></tr>
+        <tr><td>Difference</td><td>2B Value − PR Value. Negative = PR has more (shown in red); positive = 2B has more (shown in green)</td></tr>
+        <tr><td>PR %</td><td>PR Count as % of total PR records</td></tr>
+        <tr><td>2B %</td><td>2B Count as % of total 2B records</td></tr>
+        <tr><td>ITC %</td><td>ITC matched / total ITC available</td></tr>
+        <tr><td>View →</td><td>Link navigates to that bucket in Document View</td></tr>
+      </tbody>
+    </table>
+    <div class="ac-box">
+      <div class="ac-title">Acceptance Criteria — Summary View</div>
+      <ul class="ac-list">
+        <li>Single table; no dual-panel layout.</li>
+        <li>7 data rows (one per bucket) + 1 Total row.</li>
+        <li>Difference column shows negative in red, positive in green.</li>
+        <li>View → link navigates to correct bucket in Document View.</li>
+        <li>Total row correctly sums all bucket values.</li>
+        <li>Summary scoped to active GSTIN and period selection.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 12 -->
+  <div class="section" id="ledger">
+    <div class="section-title"><span class="section-num">12</span>Ledger View (No Change)</div>
+    <div class="callout info">
+      <div class="callout-icon">ℹ️</div>
+      <div class="callout-body">
+        <div class="callout-title">Out of scope for this revamp</div>
+        <p>Ledger View (GSTIN-level aggregated view of PR vs 2B with supplier-wise breakdown) remains unchanged. No design or functional changes included.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 13 -->
+  <div class="section" id="newcols">
+    <div class="section-title"><span class="section-num">13</span>New Columns Summary</div>
+    <table>
+      <thead><tr><th>Column</th><th>Type</th><th>Scope</th><th>Values / Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Invoice Type</td><td>Multiselect filter column</td><td>All buckets</td><td>B2B, CDN, CDNR, etc. Replaces above-table filter. Part of Invoice Identifiers.</td></tr>
+        <tr><td>ITC Status</td><td>Multiselect filter column</td><td>All buckets</td><td>Claimed · No Action · Reversed · 180 Days Reversal · Partially Reversed · ITC Pending · Re-claimed</td></tr>
+        <tr><td>Match Status</td><td>Status column</td><td>All buckets</td><td>Reconciled / Unreconciled. Updates in real-time after action.</td></tr>
+        <tr><td>History</td><td>Icon → side drawer</td><td>All buckets</td><td>Full activity log — action, from/to bucket, timestamp, user.</td></tr>
+        <tr><td>Match Type</td><td>Status column</td><td>Matched bucket only</td><td>Auto Matched / User Accepted</td></tr>
+        <tr><td>Mismatch Status</td><td>Status / filter column</td><td>Mismatch bucket only</td><td>Identifies mismatch sub-type per record</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 14 -->
+  <div class="section" id="deprecated">
+    <div class="section-title"><span class="section-num">14</span>Deprecated Behaviours</div>
+    <table>
+      <thead><tr><th>What</th><th>Status</th><th>Replacement</th></tr></thead>
+      <tbody>
+        <tr><td>Old column picker / management</td><td><span class="badge removed">Removed</span></td><td>Table Settings drawer</td></tr>
+        <tr><td>Dual-panel PR / 2B table</td><td><span class="badge removed">Removed</span></td><td>Unified combined table (except Purchase, GSTR)</td></tr>
+        <tr><td>Dual-panel PR / 2B summary cards</td><td><span class="badge removed">Removed</span></td><td>Unified comparative summary table</td></tr>
+        <tr><td>Invoice No. &amp; Date Mismatch bucket (standalone)</td><td><span class="badge removed">Removed</span></td><td>Merged into Mismatch; Mismatch Status identifies sub-type</td></tr>
+        <tr><td>Probable Match bucket (standalone)</td><td><span class="badge removed">Removed</span></td><td>Merged into Mismatch; Mismatch Status = Probable Match</td></tr>
+        <tr><td>Accepted bucket (standalone)</td><td><span class="badge removed">Removed</span></td><td>Merged into Matched; Match Type = User Accepted</td></tr>
+        <tr><td>Non-Reconcile bucket</td><td><span class="badge removed">Removed</span></td><td>Renamed Unreconciled; now the Reco Status global filter</td></tr>
+        <tr><td>Below-table action panel</td><td><span class="badge removed">Removed</span></td><td>Inline Action CTA per row + bulk via checkbox</td></tr>
+        <tr><td>Invoice Type above-table filter</td><td><span class="badge removed">Removed</span></td><td>Invoice Type multiselect column in table</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 15 -->
+  <div class="section" id="openqs">
+    <div class="section-title"><span class="section-num">15</span>Open Questions</div>
+    <table>
+      <thead><tr><th>#</th><th>Question</th><th>Owner</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Mismatch bucket — which specific fields show dual (PR)+(2B) columns? Limited to Invoice No., Date, Taxable Value or also IGST/CGST/SGST?</td><td>Yogendra</td><td><span class="badge changed">High</span></td></tr>
+        <tr><td>2</td><td>Summary View — should PR Value / 2B Value columns show Taxable Value, Invoice Value, or both as sub-columns?</td><td>Yogendra + Anshit Sir</td><td><span class="badge changed">High</span></td></tr>
+        <tr><td>3</td><td>Records bucket — do Rejected, Reversed, Combined, Linked sub-types have different action availability from each other? Or are all non-actionable except Reset and Delink?</td><td>Yogendra</td><td><span class="badge changed">High</span></td></tr>
+        <tr><td>4</td><td>Should Table Settings persist across sessions and GSTIN changes, or reset per session?</td><td>Engineering</td><td><span class="badge note">Medium</span></td></tr>
+        <tr><td>5</td><td>Does switching bucket reset Reco Status filter to default (Unreconciled) or retain last selection?</td><td>Engineering</td><td><span class="badge note">Medium</span></td></tr>
+        <tr><td>6</td><td>Bulk action on 50+ rows — synchronous or async with completion notification?</td><td>Engineering</td><td><span class="badge note">Medium</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</div>
+<script>
+function go(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+const ids=['overview','goals','changes','buckets','bucket-defs','lifecycle','columns','global-cols','bucket-cols','tableview','recostatus','actions','action-matrix','tablesettings','history','summary','ledger','newcols','deprecated','openqs'];
+const links=document.querySelectorAll('.sb-link');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){const i=ids.indexOf(e.target.id);links.forEach(l=>l.classList.remove('active'));if(i>=0)links[i]?.classList.add('active')}})},{threshold:0.2});
+ids.forEach(id=>{const el=document.getElementById(id);if(el)obs.observe(el)});
+</script>
+</body>
+</html>
